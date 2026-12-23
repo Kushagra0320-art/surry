@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I’m sorry</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:linear-gradient(#1d2250,#5b4a8a);font-family:Caveat,cursive;color:#fff6e9;text-align:center}
+#msg{position:relative;padding:6vh 16px 0;z-index:1}
+h1{font-size:clamp(2.4rem,9vw,4.5rem);margin:0;min-height:1.3em}
+button{font:inherit;font-size:1.6rem;margin:8px;padding:6px 24px;border:0;border-radius:30px;background:#ffd166;color:#2b2350;cursor:pointer}
+.hide{visibility:hidden}
+#scene{position:fixed;inset:35% 0 0;perspective:800px;touch-action:none;cursor:grab}
+#plant,#plant *{position:absolute;transform-style:preserve-3d}
+#plant{left:50%;bottom:0;transform:rotateX(-8deg) rotateY(var(--spin,0deg))}
+.stem{left:-6px;bottom:0;width:12px;height:0;background:linear-gradient(90deg,#3f8f55,#8ee39b,#3f8f55);transform:rotateY(var(--r,0deg));transition:height 3s ease-in-out}
+.grow .stem{height:260px}
+.leaf{left:0;bottom:var(--y);width:95px;height:48px;border-radius:0 100%;background:linear-gradient(45deg,#2f7d47,#7fd68c);transform-origin:0 100%;transform:rotateY(var(--r)) rotateX(35deg) scale(0);transition:transform 1s 1.8s}
+.grow .leaf{transform:rotateY(var(--r)) rotateX(35deg) scale(1)}
+#head{bottom:260px;transform:scale3d(0,0,0);transition:transform 1.4s 2.8s cubic-bezier(.3,1.5,.5,1)}
+.grow #head{transform:scale3d(1,1,1)}
+.petal{left:-30px;top:-105px;width:60px;height:105px;border-radius:50%;transform-origin:50% 100%;background:radial-gradient(at 50% 25%,#ffd0de,#ff6f9c 55%,#c93670)}
+#face{left:-36px;top:-36px;width:72px;height:72px;border-radius:50%;background:radial-gradient(at 35% 30%,#fff0b3,#ffc84a 60%,#d98e1f);transform:translateZ(65px)}
+#face i{top:24px;left:21px;width:8px;height:10px;border-radius:50%;background:#2b2350}
+#face i+i{left:43px}
+#mouth{left:23px;top:46px;width:26px;height:13px;box-sizing:border-box;border-top:3px solid #2b2350;border-radius:50% 50% 0 0}
+#mouth.happy{border:0;border-bottom:3px solid #2b2350;border-radius:0 0 50% 50%}
+.heart{position:fixed;bottom:-40px;font-size:28px;pointer-events:none;animation:up 4s linear forwards}
+@keyframes up{to{transform:translateY(-110vh) rotate(40deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="msg">
+  <h1 id="title" aria-live="polite">I have something for you…</h1>
+  <div id="btns"><button id="go">Tap to grow</button></div>
+</div>
+
+<div id="scene" aria-hidden="true"><div id="plant">
+  <div class="stem"></div><div class="stem" style="--r:90deg"></div>
+  <div class="leaf" style="--y:80px;--r:20deg"></div><div class="leaf" style="--y:150px;--r:200deg"></div>
+  <div id="head"><div id="face"><i></i><i></i><b id="mouth"></b></div></div>
+</div></div>
+<script>
+[[0,35,1],[30,55,.8]].forEach(([off,tilt,size]) => {
+  for (let k = 0; k < 6; k++) {
+    const p = document.createElement('div');
+    p.className = 'petal';
+    p.style.transform = `rotateZ(${k * 60 + off}deg) rotateX(${-tilt}deg) scale(${size})`;
+    document.getElementById('head').prepend(p);
+  }
+});
+let angle = 0, last = null;
+const view = document.getElementById('scene');
+view.onpointerdown = e => { last = e.clientX; view.setPointerCapture(e.pointerId); };
+view.onpointerup = view.onpointercancel = () => last = null;
+view.onpointermove = e => { if (last !== null) { angle += (e.clientX - last) * 0.6; last = e.clientX; } };
+(function spin(t) {
+  document.getElementById('plant').style.setProperty('--spin', angle + Math.sin(t / 1200) * 25 + 'deg');
+  requestAnimationFrame(spin);
+})(0);
+const title = document.getElementById('title');
+const btns = document.getElementById('btns');
+const pleas = ["Please? 🥺", "I really mean it", "The flower is sad now", "I’ll buy snacks 🍫"];
+let n = 0;
+
+document.getElementById('go').onclick = () => {
+  document.getElementById('scene').classList.add('grow');
+  title.textContent = "";
+  btns.className = 'hide';
+  setTimeout(() => {
+    title.textContent = "I’m sorry 🌸";
+    btns.innerHTML = '<button id="yes">Forgive you</button><button id="no">Not yet</button>';
+    btns.className = '';
+    document.getElementById('yes').onclick = () => {
+      title.textContent = "Yay! Thank you 💛";
+      document.getElementById('mouth').className = 'happy';
+      for (let k = 0; k < 30; k++) {
+        const h = document.createElement('span');
+        h.className = 'heart';
+        h.textContent = '💖';
+        h.style.left = Math.random() * 95 + 'vw';
+        h.style.animationDelay = Math.random() * 2 + 's';
+        document.body.appendChild(h);
+      }
+      btns.className = 'hide';
+    };
+    document.getElementById('no').onclick = () => {
+      title.textContent = pleas[n++ % pleas.length];
+      const b = document.getElementById('no');
+      const s = Math.max(0.4, 1 - n * 0.1);
+      b.style.position = 'fixed';
+      b.style.margin = '0';
+      b.style.zIndex = '2';
+      b.style.fontSize = 1.6 * s + 'rem';
+      b.style.padding = 6 * s + 'px ' + 24 * s + 'px';
+      b.style.left = 8 + Math.random() * Math.max(0, innerWidth - b.offsetWidth - 16) + 'px';
+      b.style.top = 8 + Math.random() * Math.max(0, innerHeight - b.offsetHeight - 16) + 'px';
+    };
+  }, 3800);
+};
+</script>
+</body>
+</html>
